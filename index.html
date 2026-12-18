@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="わくわくおてつだい">
+<meta name="theme-color" content="#fff0f5">
+<title>わくわくおてつだい</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8fb;color:#665365;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+header{background:#ffe8f0;padding:20px 16px 16px;text-align:center;border-radius:0 0 25px 25px}
+h1{font-size:23px;margin:4px 0;color:#a45f82} .sub{font-size:13px;color:#a97891}
+main{max-width:560px;margin:auto;padding:14px}
+.panel{background:white;border:1px solid #f5dce7;border-radius:20px;padding:15px;margin:12px 0;box-shadow:0 3px 12px #eacbd633}
+.pet{text-align:center;background:#fff;padding:16px;border-radius:18px}
+.petface{font-size:65px;line-height:1.4}.petname{font-weight:bold;font-size:19px;color:#a45f82}
+.points{font-size:24px;font-weight:bold;color:#b17b35;margin:7px}
+.track{height:12px;background:#f8dce8;border-radius:20px;overflow:hidden}.fill{height:100%;background:#e9a4c2;width:0}
+.stats{display:flex;gap:10px}.stat{flex:1;background:#fff;border-radius:14px;padding:10px;text-align:center;color:#a97891}.stat strong{display:block;font-size:21px;color:#b46f91}
+.tabs{display:flex;gap:8px;margin:15px 0}.tabs button{flex:1}
+button{border:0;border-radius:13px;padding:12px 14px;background:#d98fb1;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+button.secondary{background:#f6e6ee;color:#9d6682}button:disabled{background:#d8eadc;color:#63856a}
+.task{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #f7e8ef}.task:last-child{border:0}
+.emoji{font-size:27px;width:38px;text-align:center}.taskinfo{flex:1}.taskname{font-weight:bold}.reward{font-size:12px;color:#b17b35;margin-top:4px}.task button{padding:9px 11px;font-size:13px}
+input,select{width:100%;padding:12px;border:1px solid #e8cbd9;border-radius:12px;font-size:16px;background:white;color:#665365;margin:6px 0 12px}
+label{font-size:13px;color:#9d7890}.notice{text-align:center;color:#a97891;font-size:12px;line-height:1.6;padding:12px}
+h2{font-size:18px;margin:2px 0 8px;color:#986486}
+</style>
+</head>
+<body>
+<header><h1>🌷 わくわくおてつだい 🌷</h1><div class="sub">まいにち たのしく おてつだい！</div></header>
+<main>
+<section class="panel">
+ <div class="pet"><div class="petface" id="pet">🥚</div><div class="petname" id="petname">たまごちゃん</div><div class="sub" id="petmsg">おてつだいで生まれるよ！</div>
+ <div class="points">⭐ <span id="points">0</span> pt</div><div class="track"><div class="fill" id="fill"></div></div><div class="sub" id="progressText">つぎの成長まで 0 / 30 pt</div></div>
+ <div class="stats"><div class="stat"><strong id="count">0/5</strong>今日できたこと</div><div class="stat"><strong id="total">0</strong>集めたポイント</div></div>
+</section>
+<div class="tabs"><button id="todayTab">🌼 今日のお手伝い</button><button class="secondary" id="parentTab">⚙️ おうちの人</button></div>
+<section class="panel" id="today">
+ <h2>今日のおてつだい 🌈</h2><div class="sub">できたらボタンを押してね！</div><div id="tasks"></div>
+ <div id="complete" class="notice" hidden>🎊 ぜんぶクリア！！ 今日もよくがんばったね！</div>
+</section>
+<section class="panel" id="parent" hidden>
+ <h2>おうちの人の設定 ⚙️</h2>
+ <label for="taskName">新しいお手伝い</label><input id="taskName" placeholder="例：玄関の靴をそろえる">
+ <label for="taskPoints">もらえるポイント</label><select id="taskPoints"><option>5</option><option>10</option><option>15</option><option>20</option></select>
+ <button id="add">＋ お手伝いを追加する</button>
+ <p class="sub">今日の達成状況をリセット（ポイントは残ります）</p><button class="secondary" id="reset">今日のお手伝いをリセット</button>
+</section>
+<div class="notice">🌸 ちいさな がんばりが 大きな成長になるよ 🌸<br>この端末のブラウザに記録を保存します。</div>
+</main>
+<script>
+(function(){
+var defaults=[
+{id:1,name:"自分のおもちゃを片付ける",icon:"🧸",points:5},
+{id:2,name:"食器をお片付けする",icon:"🍽️",points:5},
+{id:3,name:"洗濯物をたたむ",icon:"👕",points:10},
+{id:4,name:"お風呂の準備をする",icon:"🛁",points:10},
+{id:5,name:"お部屋をお掃除する",icon:"🧹",points:15}
+];
+var state={points:0,tasks:defaults.map(function(t){t.done=false;return t;}),day:new Date().toDateString()};
+try{var saved=localStorage.getItem("wakuwaku-v1");if(saved){var parsed=JSON.parse(saved);if(parsed&&parsed.tasks&&typeof parsed.points==="number")state=parsed;}}catch(e){}
+function save(){try{localStorage.setItem("wakuwaku-v1",JSON.stringify(state));}catch(e){}}
+function el(id){return document.getElementById(id);}
+function render(){
+var level=state.points>=60?3:state.points>=30?2:1;
+el("pet").textContent=level===1?"🥚":level===2?"🐣":"🐥";
+el("petname").textContent=level===1?"たまごちゃん":level===2?"ひよこちゃん":"にわとりちゃん";
+el("petmsg").textContent=level===1?"おてつだいで生まれるよ！":level===2?"すくすく成長中！":"りっぱに成長したよ！";
+el("points").textContent=state.points;el("total").textContent=state.points;
+var base=level===1?0:level===2?30:60, pct=level===3?100:(state.points-base)/30*100;
+el("fill").style.width=pct+"%";el("progressText").textContent=level===3?"レベル MAX！":"つぎの成長まで "+(state.points-base)+" / 30 pt";
+var done=state.tasks.filter(function(t){return t.done;}).length;
+el("count").textContent=done+"/"+state.tasks.length;el("complete").hidden=!(state.tasks.length>0&&done===state.tasks.length);
+var wrap=el("tasks");wrap.innerHTML="";
+state.tasks.forEach(function(t){
+var row=document.createElement("div");row.className="task";
+var icon=document.createElement("div");icon.className="emoji";icon.textContent=t.icon||"⭐";
+var info=document.createElement("div");info.className="taskinfo";
+var name=document.createElement("div");name.className="taskname";name.textContent=t.name;
+var reward=document.createElement("div");reward.className="reward";reward.textContent="⭐ "+t.points+" ポイント";
+info.appendChild(name);info.appendChild(reward);
+var btn=document.createElement("button");btn.textContent=t.done?"🎉 クリア！":"できたよ！ ✨";btn.disabled=!!t.done;
+btn.onclick=function(){if(t.done)return;t.done=true;state.points+=Number(t.points);save();render();};
+row.appendChild(icon);row.appendChild(info);row.appendChild(btn);wrap.appendChild(row);
+});
+}
+function show(which){el("today").hidden=which!=="today";el("parent").hidden=which!=="parent";el("todayTab").className=which==="today"?"":"secondary";el("parentTab").className=which==="parent"?"":"secondary";}
+el("todayTab").onclick=function(){show("today");};el("parentTab").onclick=function(){show("parent");};
+el("add").onclick=function(){var name=el("taskName").value.trim();if(!name){alert("お手伝いの名前を入れてね");return;}state.tasks.push({id:Date.now(),name:name,icon:"⭐",points:Number(el("taskPoints").value),done:false});el("taskName").value="";save();render();show("today");};
+el("reset").onclick=function(){if(confirm("今日のお手伝いをリセットする？ ポイントは残るよ。")){state.tasks.forEach(function(t){t.done=false;});save();render();}};
+if(state.day!==new Date().toDateString()){state.tasks.forEach(function(t){t.done=false;});state.day=new Date().toDateString();save();}
+render();show("today");
+})();
+</script>
+</body>
+</html>
